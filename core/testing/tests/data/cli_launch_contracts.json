@@ -424,7 +424,8 @@
     "core/llm/dispatcher/tests/test_orphan_cancel.py": "1381aaab3195e48e93680ce159dccdc603ae769b6adf7fe1f483b223c68109de",
     "core/llm/dispatcher/tests/test_socket_scope_unwind.py": "f1986b969ce2e6e850e6c3141cbe2a8c25b9a1d844a39a74dad0030d0c68e2fd",
     "core/llm/dispatcher/tests/test_usage_scan_jail.py": "26db8592c57e9d80cd72fe1f9f0e290740e13a1992b7f717bfa36e62d8274164",
-    "core/llm/model_brokers/tests/test_registry.py": "92dad7d967b67fc1c7bd2e99af77cfbc1a6055a81b60cd5f8f8d752c6282cad6",
+    "core/llm/model_brokers/tests/broker_fixtures.py": "a8526d67f5586faea2146c1290ed05a0b5344603338b1cec324f93b286352f05",
+    "core/llm/model_brokers/tests/test_registry.py": "fb086e1f9b275c5aa673645efdd4093b4b3baf6eee1a7983284f06400f04d374",
     "core/llm/scorecard/tests/conftest.py": "d570edd0128440c26dd92f32b602a015ec6f5a5ce48691b50b07bf15cfc695b0",
     "core/llm/scorecard/tests/test_cli.py": "cce74f183697c136e936689047e0d57b0252c0fb145f5a5413f68708d284a368",
     "core/llm/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -858,7 +859,7 @@
     "core/testing/tests/test_lifecycle_timeout_recorder_scope.py": "47d6b085d874aa4f6e69f2915a0da7377c1105231060b3b99678789be0b2bfed",
     "core/testing/tests/test_live_runner_home_ownership.py": "d7b8d67abaa26db829625a3cee62c519fbc636811facba207baa136338c4fdda",
     "core/testing/tests/test_llm_hosts_tripwire.py": "0cc3c90db38b1d2dfa9d3ec13e3837c0a6be87168d3abaa982b911693a3d4a48",
-    "core/testing/tests/test_llm_tripwire.py": "245ba6aabd05a6fa5e21503731b56e0b3aa666338b67efb4ce2dbf73a1a57994",
+    "core/testing/tests/test_llm_tripwire.py": "3f43a7700c2c31957b8a738d735e7ac8ee8b64dd2b0bef36802a2808fe959b99",
     "core/testing/tests/test_local_lock_clock_fixture_scope.py": "fccf2ddf6e47213dcf1d2f9e9da9b0f8905c5fbff99ef4d479f9c70ece44c734",
     "core/testing/tests/test_local_lookup_fixture_scope.py": "93f324ce29696d640844a38e154f3bf2c587eeebc4131d23a59f7edffddcdc6e",
     "core/testing/tests/test_log_capture_setup_ownership.py": "8df2f8e17f40d134ddeacb27a96842720b9424c053ffeda42c2292b5ced9a3e9",
@@ -53086,6 +53087,14 @@
       "count": 1,
       "contract": "owned-custom-launch",
       "purpose": "Run the watchdog or owned signal-control children with private test paths and an explicitly constructed environment."
+    },
+    {
+      "path": "core/llm/model_brokers/tests/test_registry.py",
+      "scope": "test_operator_json_registration_wires_normal_startup",
+      "signature": "950d53ac13bc7227ee034d82586b63ea207dff380abc8eac35262eb5b93d7bf0",
+      "count": 1,
+      "contract": "non-cli-probe",
+      "purpose": "Start a bounded fresh Python interpreter with the safe environment and an owned temporary registry installation to verify normal broker configuration, credential isolation and dispatcher bindings; optional SDKs are disabled and no provider request or CLI is launched."
     }
   ],
   "shell_routers": {

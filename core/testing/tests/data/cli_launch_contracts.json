@@ -425,7 +425,7 @@
     "core/llm/dispatcher/tests/test_socket_scope_unwind.py": "f1986b969ce2e6e850e6c3141cbe2a8c25b9a1d844a39a74dad0030d0c68e2fd",
     "core/llm/dispatcher/tests/test_usage_scan_jail.py": "26db8592c57e9d80cd72fe1f9f0e290740e13a1992b7f717bfa36e62d8274164",
     "core/llm/model_brokers/tests/broker_fixtures.py": "a8526d67f5586faea2146c1290ed05a0b5344603338b1cec324f93b286352f05",
-    "core/llm/model_brokers/tests/test_registry.py": "fb086e1f9b275c5aa673645efdd4093b4b3baf6eee1a7983284f06400f04d374",
+    "core/llm/model_brokers/tests/test_registry.py": "022b716ee16317c17ca41a7989d789cd28ab2234c25bc379a167617c587f61fa",
     "core/llm/scorecard/tests/conftest.py": "d570edd0128440c26dd92f32b602a015ec6f5a5ce48691b50b07bf15cfc695b0",
     "core/llm/scorecard/tests/test_cli.py": "cce74f183697c136e936689047e0d57b0252c0fb145f5a5413f68708d284a368",
     "core/llm/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

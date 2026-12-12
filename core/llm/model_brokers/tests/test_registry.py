@@ -435,7 +435,8 @@ def _owned_token_pipe():
         yield pairs[0]
 
 
-def test_spawn_strips_broker_keys_even_from_explicit_env(monkeypatch, registered_brokers):
+def test_spawn_strips_broker_keys_even_from_explicit_env(monkeypatch):
+    registered_brokers = register_test_brokers(monkeypatch)
     from core.llm.dispatcher.spawn import spawn_worker
     from core.llm.dispatcher import spawn as spawn_module
 

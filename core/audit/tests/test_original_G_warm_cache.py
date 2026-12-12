@@ -86,6 +86,9 @@ def test_actual_sdk_cache_hit_is_past_DATA_with_zero_new_invoice(sdk_clients,tmp
         assert bundle.client.config.primary_model.max_tokens==16
 
 
+# Two genuine client lifecycles plus durable cache/journal I/O belong in
+# the slow tier; keep the default-tier wall-clock budget unchanged.
+@pytest.mark.slow
 @pytest.mark.parametrize('damage',['link-removed','artifact-removed','link-byte-change'])
 def test_actual_cache_hit_without_current_typed_parent_never_forces_paid_replay(sdk_clients,tmp_path,damage):
     with cross_run_case(sdk_clients,tmp_path,damage=damage) as (prior,current):

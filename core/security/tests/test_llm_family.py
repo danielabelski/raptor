@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+from core.llm.model_brokers.tests.broker_fixtures import TEST_BROKERS
+
 from core.security.llm_family import (
     bare_model_id,
     family_of,
@@ -11,6 +15,16 @@ from core.security.llm_family import (
     same_family,
     select_cross_family_checker,
 )
+
+
+@pytest.fixture(autouse=True)
+def configured_broker_lineage(monkeypatch):
+    import core.llm.model_brokers as registry
+    from core.security import llm_family
+
+    monkeypatch.setattr(registry, "MODEL_BROKERS", TEST_BROKERS)
+    monkeypatch.setattr(llm_family, "_AGGREGATOR_PREFIXES",
+                        (*(f"{broker.name}/" for broker in TEST_BROKERS), "bedrock/"))
 
 
 def test_bare_model_id_passes_through_bare_names():
@@ -26,12 +40,12 @@ def test_bare_model_id_peels_provider_prefix():
 
 
 def test_bare_model_id_peels_aggregator_then_provider():
-    assert bare_model_id("openrouter/deepseek-v4.1-flash") == "deepseek-v4.1-flash"
-    assert bare_model_id("openrouter/anthropic/claude-haiku-4-5") == "claude-haiku-4-5"
-    assert bare_model_id("openrouter/gpt-5.4-mini") == "gpt-5.4-mini"
-    assert bare_model_id("openrouter/openai/gpt-5") == "gpt-5"
-    assert bare_model_id("openrouter/deepseek/deepseek-v4-flash") == "deepseek/deepseek-v4-flash"
-    assert bare_model_id("openrouter/deepseek-ai/DeepSeek-V4.1-Flash") == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert bare_model_id("examplebroker/deepseek-v4.1-flash") == "deepseek-v4.1-flash"
+    assert bare_model_id("examplebroker/anthropic/claude-haiku-4-5") == "claude-haiku-4-5"
+    assert bare_model_id("examplebroker/gpt-5.4-mini") == "gpt-5.4-mini"
+    assert bare_model_id("examplebroker/openai/gpt-5") == "gpt-5"
+    assert bare_model_id("examplebroker/deepseek/deepseek-v4-flash") == "deepseek/deepseek-v4-flash"
+    assert bare_model_id("examplebroker/deepseek-ai/DeepSeek-V4.1-Flash") == "deepseek-ai/DeepSeek-V4.1-Flash"
 
 
 def test_bare_model_id_leaves_unknown_prefixes_alone():
@@ -48,7 +62,7 @@ def test_bare_model_id_peels_every_family_of_provider_stem():
     assert bare_model_id("google/gemini-2.5-pro") == "gemini-2.5-pro"
     assert bare_model_id("meta-llama/Llama-3-8B") == "Llama-3-8B"
     assert bare_model_id("mistralai/Mistral-7B") == "Mistral-7B"
-    assert bare_model_id("openrouter/meta-llama/Llama-3-8B") == "Llama-3-8B"
+    assert bare_model_id("examplebroker/meta-llama/Llama-3-8B") == "Llama-3-8B"
 
 
 # --- family_of ---
@@ -106,11 +120,11 @@ def test_open_weight_lineages_resolve_distinctly():
 
 
 def test_aggregator_plus_provider_double_prefix():
-    """Aggregator strip + provider peel compose: openrouter/ollama/qwen3
+    """Aggregator strip + provider peel compose: examplebroker/ollama/qwen3
     peels both layers and resolves the underlying lineage."""
-    assert family_of("openrouter/ollama/qwen3-27b") == "qwen"
-    assert family_of("openrouter/ollama/deepseek-r1") == "deepseek"
-    assert family_of("openrouter/ollama/llama-3.1-8b") == "meta"
+    assert family_of("examplebroker/ollama/qwen3-27b") == "qwen"
+    assert family_of("examplebroker/ollama/deepseek-r1") == "deepseek"
+    assert family_of("examplebroker/ollama/llama-3.1-8b") == "meta"
 
 
 def test_short_stems_require_separator():
@@ -482,19 +496,19 @@ def test_family_and_provider_diverge_for_bedrock():
 # ---------------------------------------------------------------------------
 # Aggregator + Bedrock combination (Issue A from the adversarial review).
 # Iterated peel handles chained shapes like
-# ``openrouter/us.anthropic.claude-opus-4-7``.  Co-authored with owen10380.
+# ``examplebroker/us.anthropic.claude-opus-4-7``.
 # ---------------------------------------------------------------------------
 
 def test_aggregator_plus_bedrock_resolves_to_anthropic():
-    """``openrouter/us.anthropic.claude-...`` must resolve to anthropic
+    """``examplebroker/us.anthropic.claude-...`` must resolve to anthropic
     family.  Pre-fix the family_of returned "unknown" because the
     aggregator peel ran after the Bedrock peel and the second pass
     of Bedrock peel never happened."""
     from core.security.llm_family import family_of
-    assert family_of("openrouter/us.anthropic.claude-opus-4-7") == "anthropic"
-    assert family_of("openrouter/eu.anthropic.claude-sonnet-4-6") == "anthropic"
+    assert family_of("examplebroker/us.anthropic.claude-opus-4-7") == "anthropic"
+    assert family_of("examplebroker/eu.anthropic.claude-sonnet-4-6") == "anthropic"
     assert family_of(
-        "openrouter/global.anthropic.claude-haiku-4-5",
+        "examplebroker/global.anthropic.claude-haiku-4-5",
     ) == "anthropic"
 
 
@@ -503,7 +517,7 @@ def test_aggregator_plus_bedrock_routes_via_bedrock():
     nominally present — the Bedrock-shape signal dominates."""
     from core.security.llm_family import provider_of
     assert provider_of(
-        "openrouter/us.anthropic.claude-opus-4-7",
+        "examplebroker/us.anthropic.claude-opus-4-7",
     ) == "bedrock"
 
 
@@ -511,7 +525,7 @@ def test_aggregator_chain_plus_bedrock():
     """Chained aggregators + Bedrock — peel converges within bound."""
     from core.security.llm_family import family_of
     assert family_of(
-        "openrouter/openrouter/us.anthropic.claude-opus-4-7",
+        "examplebroker/examplebroker/us.anthropic.claude-opus-4-7",
     ) == "anthropic"
 
 
@@ -692,7 +706,7 @@ def test_provider_of_resolves_bedrock_under_four_aggregators():
     # Deep-but-bounded chains resolve: four aggregator peels plus the
     # regional/provider peel fit inside the loop bound.
     assert provider_of(
-        "openrouter/openrouter/openrouter/openrouter/us.anthropic.claude-opus-4-6"
+        "examplebroker/examplebroker/examplebroker/examplebroker/us.anthropic.claude-opus-4-6"
     ) == "bedrock"
 
 
@@ -702,7 +716,7 @@ def test_provider_of_bounds_pathological_nesting_at_five_peels():
     # provider) rather than looping further. Both directions with the
     # test above.
     assert provider_of(
-        "openrouter/openrouter/openrouter/openrouter/openrouter/"
+        "examplebroker/examplebroker/examplebroker/examplebroker/examplebroker/"
         "us.anthropic.claude-opus-4-6"
     ) == ""
 
@@ -712,7 +726,7 @@ def test_provider_of_bounds_pathological_nesting_at_five_peels():
 
 def test_routing_model_id_peels_chained_aggregators():
     assert routing_model_id(
-        "openrouter/openrouter/anthropic.claude-opus-4-6"
+        "examplebroker/examplebroker/anthropic.claude-opus-4-6"
     ) == "anthropic.claude-opus-4-6"
 
 

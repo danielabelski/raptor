@@ -18,11 +18,15 @@ from core.config import RaptorConfig
 from core.testing.module_bindings import patch_module_attribute
 from core.testing.pipes import pipes_for_setup
 from core.llm.model_brokers import MODEL_BROKERS, ModelBroker, load_model_brokers, read_broker_key
+from core.llm.model_brokers.tests.broker_fixtures import TEST_BROKERS, register_test_brokers
 
 _EXAMPLE_BROKER = ModelBroker(
     name="examplebroker", upstream_base_url="https://example.invalid", api_path="/v1",
 )
-_OPENROUTER = next(b for b in MODEL_BROKERS if b.name == "openrouter")
+
+@pytest.fixture
+def registered_brokers(monkeypatch):
+    return register_test_brokers(monkeypatch)
 
 # These fresh-interpreter probes exercise RAPTOR's import graph and model
 # selection, not SDK startup. Model optional SDKs as absent in the child only.
@@ -76,7 +80,56 @@ def test_mistral_is_a_direct_provider(monkeypatch):
 
 def test_bundled_catalog_is_valid():
     path = Path(broker_registry.__file__).with_name("registry.json")
-    assert load_model_brokers(path) == MODEL_BROKERS
+    assert load_model_brokers(path) == MODEL_BROKERS == ()
+    assert broker_registry.BROKER_REGISTRY_ERROR is None
+
+
+@pytest.mark.parametrize("broker", TEST_BROKERS, ids=lambda b: b.name)
+def test_operator_json_registration_wires_normal_startup(tmp_path, broker):
+    # Give a fresh interpreter a local installation of the unchanged registry
+    # loader with an operator-edited JSON file. Let the real consumers derive
+    # their bindings at startup, rather than patching those bindings in tests.
+    package = tmp_path / "installation/core/llm/model_brokers"
+    package.mkdir(parents=True)
+    original = Path(broker_registry.__file__).parent
+    for name in ("__init__.py", "_env_ownership.py"):
+        (package / name).write_bytes((original / name).read_bytes())
+    (package / "registry.json").write_text(json.dumps({
+        "version": 1, "brokers": [asdict(broker)],
+    }))
+    program = _WITHOUT_OPTIONAL_SDKS + r'''
+import os, sys
+import core.llm
+core.llm.__path__.insert(0, sys.argv[1])
+from core.llm.model_brokers import MODEL_BROKERS, BROKER_REGISTRY_ERROR
+assert BROKER_REGISTRY_ERROR is None
+assert len(MODEL_BROKERS) == 1
+broker = MODEL_BROKERS[0]
+os.environ[broker.api_key_env] = "synthetic-parent-key"
+from core.config import RaptorConfig
+from core.llm.dispatcher.auth import CredentialStore, build_rules
+from core.llm.dispatcher.server import _AGGREGATOR_PATH_PREFIXES
+from core.security.llm_family import family_of
+from core.llm.config import model_config_from_entry
+assert broker.api_key_env in RaptorConfig.LLM_API_KEY_VARS
+store = CredentialStore()
+assert broker.api_key_env not in os.environ
+rule = build_rules(store)[broker.name]
+assert rule.upstream_base_url == broker.upstream_base_url
+assert rule.inject_headers() == {"Authorization": broker.auth_scheme + " synthetic-parent-key"}
+assert _AGGREGATOR_PATH_PREFIXES["/" + broker.name + "/"] == broker.name
+assert family_of(broker.name + "/anthropic/claude-opus-4-6") == "anthropic"
+config = model_config_from_entry({"provider": broker.name, "model": "vendor/model-id"})
+assert config.api_base == broker.api_base
+assert config.api_key is None
+assert build_rules(store)["openai"].upstream_base_url == "https://api.openai.com"
+'''
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", program, str(package.parent)],
+        cwd=Path(__file__).resolve().parents[4],
+        env=RaptorConfig.get_safe_env(), capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_registry_accepts_config_comments_and_preserves_urls(tmp_path):
@@ -124,8 +177,8 @@ def test_credential_policy_overrides_safe_env_prefix(monkeypatch):
     assert name not in RaptorConfig.get_safe_env()
 
 
-@pytest.mark.parametrize("broker", MODEL_BROKERS, ids=lambda b: b.name)
-def test_broker_consumers(broker, monkeypatch):
+@pytest.mark.parametrize("broker", TEST_BROKERS, ids=lambda b: b.name)
+def test_broker_consumers(broker, monkeypatch, registered_brokers):
     from core.llm.dispatcher.auth import CredentialStore, build_rules
     from core.llm.dispatcher.server import _AGGREGATOR_PATH_PREFIXES
     from core.security.llm_family import _AGGREGATOR_PREFIXES, family_of
@@ -270,8 +323,8 @@ def test_invalid_registry_rejected(tmp_path, text):
         load_model_brokers(path)
 
 
-@pytest.mark.parametrize("broker", MODEL_BROKERS, ids=lambda b: b.name)
-def test_config_resolves_broker_without_worker_key(broker, monkeypatch):
+@pytest.mark.parametrize("broker", TEST_BROKERS, ids=lambda b: b.name)
+def test_config_resolves_broker_without_worker_key(broker, monkeypatch, registered_brokers):
     from core.llm.config import model_config_from_entry, _entry_auth_resolvable
 
     monkeypatch.setenv("RAPTOR_LLM_SOCKET", "/unused-test-socket")
@@ -281,21 +334,21 @@ def test_config_resolves_broker_without_worker_key(broker, monkeypatch):
     assert _entry_auth_resolvable(config)
 
 
-def test_no_dispatcher_means_no_direct_fallback(monkeypatch):
+def test_no_dispatcher_means_no_direct_fallback(monkeypatch, registered_brokers):
     from core.llm.dispatcher.client import make_broker_client
 
     monkeypatch.delenv("RAPTOR_LLM_SOCKET", raising=False)
     with pytest.raises(RuntimeError, match="requires the RAPTOR LLM dispatcher"):
-        make_broker_client(_OPENROUTER.name)
+        make_broker_client(_EXAMPLE_BROKER.name)
 
 
-def test_broker_endpoint_cannot_be_overridden():
+def test_broker_endpoint_cannot_be_overridden(registered_brokers):
     from core.llm.config import ModelConfig
     from core.llm.providers import OpenAICompatibleProvider
 
     with pytest.raises(ValueError, match="conflicts with its registered endpoint"):
         OpenAICompatibleProvider(ModelConfig(
-            provider=_OPENROUTER.name, model_name="example-model",
+            provider=_EXAMPLE_BROKER.name, model_name="example-model",
             api_base="https://unregistered.invalid/v1",
         ))
 
@@ -382,7 +435,7 @@ def _owned_token_pipe():
         yield pairs[0]
 
 
-def test_spawn_strips_broker_keys_even_from_explicit_env(monkeypatch):
+def test_spawn_strips_broker_keys_even_from_explicit_env(monkeypatch, registered_brokers):
     from core.llm.dispatcher.spawn import spawn_worker
     from core.llm.dispatcher import spawn as spawn_module
 
@@ -392,11 +445,11 @@ def test_spawn_strips_broker_keys_even_from_explicit_env(monkeypatch):
         dispatcher.allocate_worker.return_value = ("/test-socket", read_fd)
         popen = Mock()
         patch_module_attribute(monkeypatch, spawn_module, "subprocess", "Popen", popen)
-        env = {broker.api_key_env: "parent-secret" for broker in MODEL_BROKERS}
+        env = {broker.api_key_env: "parent-secret" for broker in registered_brokers}
         env["PATH"] = "/usr/bin"
         spawn_worker(dispatcher, ["example-worker"], label="test", env=env)
         child_env = popen.call_args.kwargs["env"]
-        assert not ({b.api_key_env for b in MODEL_BROKERS} & child_env.keys())
+        assert not ({b.api_key_env for b in registered_brokers} & child_env.keys())
         assert child_env["RAPTOR_LLM_SOCKET"] == "/test-socket"
         assert child_env["PATH"] == "/usr/bin"
-        assert all(env[b.api_key_env] == "parent-secret" for b in MODEL_BROKERS)
+        assert all(env[b.api_key_env] == "parent-secret" for b in registered_brokers)

@@ -25,7 +25,7 @@ assert 'core.logging' not in sys.modules
 assert not logging.getLogger('raptor').handlers
 from core.llm.model_brokers import BROKER_REGISTRY_ERROR, MODEL_BROKERS
 assert BROKER_REGISTRY_ERROR is None, BROKER_REGISTRY_ERROR
-assert MODEL_BROKERS
+assert MODEL_BROKERS == ()
 assert 'core.llm.client' not in sys.modules
 '''
     result = subprocess.run(

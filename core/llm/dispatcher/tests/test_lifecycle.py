@@ -292,21 +292,24 @@ class TestEnsureRouteForModelConfigs:
         from core.llm.dispatcher import client as dispatcher_client
         from core.llm.dispatcher.lifecycle import ensure_route_for_model_configs
         from core.llm.providers import create_provider
+        from core.llm.model_brokers.tests.broker_fixtures import register_test_brokers
+
+        register_test_brokers(monkeypatch)
 
         monkeypatch.delenv("RAPTOR_LLM_SOCKET", raising=False)
         monkeypatch.delenv("RAPTOR_LLM_TOKEN_FD", raising=False)
         monkeypatch.setenv("RAPTOR_CONFIG", str(tmp_path / "missing-models.json"))
-        monkeypatch.setenv("OPENROUTER_API_KEY", "parent-only-test-key")
+        monkeypatch.setenv("EXAMPLEBROKER_API_KEY", "parent-only-test-key")
         monkeypatch.setattr(dispatcher_client, "_cached_token", None)
-        config = ModelConfig(provider="openrouter", model_name="vendor/example")
+        config = ModelConfig(provider="examplebroker", model_name="vendor/example")
         d = ensure_route_for_model_configs([config], label="standalone-broker")
         try:
             assert d is not None
-            assert "OPENROUTER_API_KEY" not in os.environ
+            assert "EXAMPLEBROKER_API_KEY" not in os.environ
             provider = create_provider(config)
             try:
                 assert provider.client.api_key == "dummy-not-used"
-                assert str(provider.client.base_url) == "http://_/openrouter/api/v1/"
+                assert str(provider.client.base_url) == "http://_/examplebroker/v1/"
             finally:
                 provider.client.close()
         finally:

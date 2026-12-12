@@ -14,6 +14,14 @@ test-writing conventions, style, and security rules. The
 [developer reference](docs/developers.md) explains architecture, package
 responsibilities, detailed test execution, and hermetic test patterns.
 
+## Model broker registry submissions
+
+We no longer accept pull requests adding third-party services to
+`core/llm/model_brokers/registry.json`. The shipped registry remains empty.
+Users can register their chosen brokers locally by following the
+[model broker guide](docs/model-brokers.md). Bug fixes and improvements to
+broker functionality or documentation are welcome.
+
 
 ## Getting started
 

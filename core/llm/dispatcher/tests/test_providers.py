@@ -21,11 +21,15 @@ import pytest
 
 from core.llm.dispatcher.auth import CredentialStore, ProviderRule
 from core.llm.dispatcher.server import LLMDispatcher, _TOKEN_HEADER
-from core.llm.model_brokers import MODEL_BROKERS
+from core.llm.model_brokers.tests.broker_fixtures import (
+    TEST_BROKERS as MODEL_BROKERS,
+    register_test_brokers,
+)
 
 
 @pytest.fixture
-def all_providers_creds():
+def all_providers_creds(monkeypatch):
+    register_test_brokers(monkeypatch)
     creds = CredentialStore.__new__(CredentialStore)
     creds._keys = {
         "anthropic": "anthropic-real-NOT-LEAKED",
@@ -112,6 +116,23 @@ def test_registry_broker_roundtrip(all_providers_creds, tmp_path, broker):
         )
         assert _TOKEN_HEADER.lower() not in headers
         assert "dummy-not-used" not in str(headers)
+
+
+@pytest.mark.parametrize("broker", MODEL_BROKERS, ids=lambda b: b.name)
+def test_registered_broker_without_credentials_returns_503(tmp_path, monkeypatch, broker):
+    register_test_brokers(monkeypatch)
+    with ExitStack() as cleanup:
+        dispatcher = LLMDispatcher(
+            run_id="unconfigured-broker", creds=_keyless_store(),
+            audit_path=tmp_path / "audit.jsonl", token_ttl_s=60, token_budget=5,
+        )
+        cleanup.callback(dispatcher.shutdown)
+        token = _worker_token(dispatcher, label="unconfigured-broker")
+        response = _post_via_dispatcher(
+            dispatcher, token, f"http://_/{broker.name}{broker.api_path}/test", b"{}", {},
+        )
+        assert response.status_code == 503
+        assert broker.name in response.text
 
 
 def _setup_with_provider_redirected(creds, tmp_path, provider: str, base_url: str):
@@ -454,6 +475,7 @@ class TestCredentialStoreReadsAggregatorEnvs:
     """Native env-direct SDK credentials stay; broker credentials are erased."""
 
     def test_native_keys_kept_and_broker_keys_erased(self, monkeypatch):
+        register_test_brokers(monkeypatch)
         env_to_set = {
             **{broker.api_key_env: f"{broker.name}-test" for broker in MODEL_BROKERS},
             "COHERE_API_KEY": "cohere-test",

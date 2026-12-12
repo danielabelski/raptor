@@ -784,12 +784,13 @@ calls natively.
 **Model brokers** — credentials are derived from each broker's registry name
 as `<UPPERCASE_NAME>_<credential_suffix>`. The suffix defaults to `API_KEY`
 and can be `API_TOKEN` for provider naming compatibility. It is independent
-of `auth_scheme`: Replicate reads `REPLICATE_API_TOKEN` and sends Bearer
-authentication. There are no aliases. The parent dispatcher consumes the
+of `auth_scheme`: a configured broker can use an `API_TOKEN` variable and send
+Bearer authentication. The shipped registry is empty; operators add the
+broker(s) they choose locally. There are no aliases. The parent dispatcher consumes the
 key and injects authentication; broker workers receive no keys and have no
 direct-network fallback. Broker routes are opt-in and do not change default
 model selection. See the [registry guide](model-brokers.md) for configuration
-and the JSON-only contribution path.
+and the JSON-only opt-in setup.
 
 
 **Cloud gateways** — AWS Bedrock, Azure OpenAI, and GCP Vertex when

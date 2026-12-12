@@ -77,8 +77,8 @@ def _invoke(module, path, extras, creds, tmp_path):
 
 
 @pytest.fixture
-def fixture_creds():
-    return providers.all_providers_creds.__wrapped__()
+def fixture_creds(monkeypatch):
+    return providers.all_providers_creds.__wrapped__(monkeypatch)
 
 
 @pytest.mark.parametrize("provider", _PROVIDERS)

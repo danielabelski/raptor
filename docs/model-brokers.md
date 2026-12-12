@@ -16,24 +16,43 @@
 
 ## Add a broker
 
-To contribute a standard broker, edit only
-[`core/llm/model_brokers/registry.json`](../core/llm/model_brokers/registry.json). Add one entry to the
-`brokers` array under the existing `version: 1` envelope:
+RAPTOR ships with an **empty broker registry**. Native providers work without
+it. Third-party brokers remain fully supported as an explicit operator choice;
+the bundled file is not a directory of services. You do not need to submit a
+service-list contribution to use your broker.
+
+**Registry submission policy:** We no longer accept pull requests adding
+third-party services to `registry.json`. The shipped registry will remain empty;
+configure the services you use locally with the instructions below. Bug fixes
+and improvements to broker functionality or documentation are welcome.
+
+Edit [`core/llm/model_brokers/registry.json`](../core/llm/model_brokers/registry.json)
+in your RAPTOR installation. The file includes a commented quick start. Add the
+broker you want under the existing `version: 1` envelope, for example:
 
 ```json
 {
-  "name": "examplebroker",
-  "upstream_base_url": "https://api.example.com",
-  "api_path": "/v1",
-  "auth_scheme": "Bearer"
+  "version": 1,
+  "brokers": [
+    {
+      "name": "examplebroker",
+      "upstream_base_url": "https://api.example.invalid",
+      "api_path": "/v1"
+    }
+  ]
 }
 ```
+Replace the example origin and path with your broker's documented API endpoint.
+Keep credentials out of this file. For multiple brokers, separate their objects
+with commas inside the array.
+
 **There is no need to amend any other file.**
 
 Python validates the catalog and supplies credential handling, dispatcher
-routes, SDK construction, model-family handling, and tests. Every catalog
-entry automatically gets a local HTTP forwarding test; contributors do not
-need to edit Python, test fixtures, or environment documentation tables.
+routes, SDK construction, and model-family handling. Tests exercise explicit
+example registrations, including SDK and raw HTTP forwarding, independently of
+the empty shipped list. Operators do not need to edit Python, test fixtures,
+or environment documentation tables.
 The file accepts full-line and inline `//` or `#` comments through the shared
 RAPTOR configuration parser. URLs and comment markers inside strings are
 preserved. Restart RAPTOR after changing the catalog.
@@ -49,12 +68,13 @@ preserved. Restart RAPTOR after changing the catalog.
   header independently of the environment variable's spelling.
 - `credential_suffix`: `API_KEY` (default) or `API_TOKEN`. Selects a provider's
   credential naming convention. Python derives `<UPPERCASE_NAME>_<suffix>`;
-  arbitrary `api_key_env` values are rejected. Replicate uses
-  `"auth_scheme": "Bearer"` with `"credential_suffix": "API_TOKEN"`, so it
-  reads `REPLICATE_API_TOKEN` and sends `Authorization: Bearer`.
+  arbitrary `api_key_env` values are rejected. For example, a broker named
+  `examplebroker` with `"credential_suffix": "API_TOKEN"` reads
+  `EXAMPLEBROKER_API_TOKEN`, while `"auth_scheme": "Bearer"` still sends
+  `Authorization: Bearer`.
 - `protocol`: optional; defaults to `openai`. The Python-owned `http` option
-  preserves raw dispatcher forwarding for a gateway such as Replicate whose
-  native API is not an OpenAI chat API. It does not add an SDK adapter.
+  preserves raw dispatcher forwarding for a gateway whose native API is not an
+  OpenAI chat API. It does not add an SDK adapter.
 
 ## Choose a model
 
@@ -71,7 +91,29 @@ broker, a `models.json` entry needs no API base:
 
 Export `EXAMPLEBROKER_API_KEY` before starting RAPTOR, or use the existing
 `models.json` credential seeding mechanism. Registration or exporting a key
-alone never changes the default model. The operator must select the broker.
+alone never changes the default model. The `provider` must match the registry
+`name`; `model` is the model ID accepted by that broker. There is normally no
+need to repeat the API URL in `models.json`. Restart RAPTOR after editing the
+registry so the parent and its workers use the same validated routes.
+
+If upgrading from a version that bundled third-party entries, register the
+broker(s) you use locally before restarting with your existing model selection.
+Keep your local registry entries when upgrading the installation.
+
+For `protocol: http`, use the dispatcher's raw HTTP route described below;
+selecting a model does not turn a non-OpenAI API into an SDK-compatible one.
+
+Common setup errors:
+
+- **Unknown broker:** check the entry's `name`, the `models.json` provider, the
+  installation file you edited, and restart RAPTOR.
+- **`503 provider not configured`:** supply the derived credential variable or
+  an inline key in the operator-owned `models.json`; check `API_KEY` versus
+  `API_TOKEN`.
+- **Registry disabled:** fix the reported JSON/field error. The whole optional
+  broker catalog is disabled on invalid input; native providers remain available.
+- **Registered-endpoint conflict:** remove a conflicting `api_base` override;
+  the broker's registry entry defines where its credential may be sent.
 
 ## Credential isolation
 

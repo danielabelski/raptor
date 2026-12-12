@@ -14,7 +14,15 @@ import pytest
 
 from core.llm.config import ModelConfig, _model_config_from_entry
 from core.llm.dispatcher.auth import CredentialStore, seed_from_config
-from core.llm.model_brokers import MODEL_BROKERS
+from core.llm.model_brokers.tests.broker_fixtures import (
+    TEST_BROKERS as MODEL_BROKERS,
+    register_test_brokers,
+)
+
+
+@pytest.fixture
+def registered_brokers(monkeypatch):
+    return register_test_brokers(monkeypatch)
 
 
 @pytest.fixture
@@ -164,7 +172,7 @@ def test_compatibility_sdk_paths_remain_direct_with_proxy_present(
     "broker", [broker for broker in MODEL_BROKERS if broker.protocol == "openai"],
     ids=lambda broker: broker.name,
 )
-def test_registered_sdk_broker_uses_parent_route_not_entry_key(sdk_routes, broker):
+def test_registered_sdk_broker_uses_parent_route_not_entry_key(sdk_routes, broker, registered_brokers):
     config = _model_config_from_entry({
         "provider": broker.name, "model": "fixture-model", "api_key": "unused-worker-key",
     })
@@ -178,7 +186,7 @@ def test_registered_sdk_broker_uses_parent_route_not_entry_key(sdk_routes, broke
         provider.client.close()
 
 
-def test_raw_http_broker_is_not_an_sdk_route(sdk_routes):
+def test_raw_http_broker_is_not_an_sdk_route(sdk_routes, registered_brokers):
     raw = next(broker for broker in MODEL_BROKERS if broker.protocol == "http")
     config = _model_config_from_entry({"provider": raw.name, "model": "fixture-model"})
     with pytest.raises(ValueError, match="native HTTP API"):

@@ -1,220 +1,41 @@
-// Third-party model brokers. Add an entry here; no Python changes needed.
-// Comments use // or # (full-line or inline); ordinary JSON rules still apply.
-// Native providers and Python-owned environment variables cannot be overridden.
+// Optional third-party model brokers. RAPTOR ships with no brokers enabled.
+// Native providers work without an entry here. Do not put API keys in this file.
+// We do not accept submissions adding services to this registry. Add brokers
+// locally using the instructions below.
+//
+// Quick start (no Python changes or service-list contribution needed):
+// 1. Add your broker to the array below; replace the example HTTPS origin/path.
+// 2. Export EXAMPLEBROKER_API_KEY (derived from the broker name), or supply the
+//    key through the existing operator-owned models.json credential mechanism.
+// 3. Select it in models.json:
+//      {"models": [{"provider": "examplebroker", "model": "vendor/model-id"}]}
+// 4. Restart RAPTOR. Registration alone does not change model selection.
+//
+// Uncomment and adapt the sample inside brokers below to opt in.
+// Separate multiple entries with commas; ordinary JSON syntax still applies.
+//
+// Required: name = unique lowercase route name (letters/digits/underscores,
+// starting with a letter); upstream_base_url = bare HTTPS origin, with NO
+// credentials/path/query/fragment/trailing slash; api_path = API root such as
+// /v1, /api/v1 or /openai/v1 (empty string is allowed).
+// Optional defaults: protocol="openai", auth_scheme="Bearer",
+// credential_suffix="API_KEY". auth_scheme also accepts "Token";
+// credential_suffix also accepts "API_TOKEN". They are independent:
+// credential variable = <UPPERCASE_NAME>_<credential_suffix>.
+// protocol="http" enables raw dispatcher forwarding, not an OpenAI SDK adapter.
+//
+// Native provider names and Python-owned credential names are reserved.
+// Broker keys stay in the parent dispatcher; workers have no direct fallback.
+// This is trusted installation configuration, never a scanned-project file.
+// Endpoint changes redirect credentials: use only the broker you intend.
+// Full instructions and troubleshooting: docs/model-brokers.md.
 {
   "version": 1,
-  // Required fields:
-  //   name: lowercase route name; its uppercase form prefixes the credential variable.
-  //   upstream_base_url: bare HTTPS origin, without a path or trailing slash.
-  //   api_path: API root appended to the origin; empty string is allowed.
-  // Optional fields:
-  //   auth_scheme: Bearer (default) or Token; controls the Authorization header.
-  //   credential_suffix: API_KEY (default) or API_TOKEN; provider-compatible env naming.
-  //   protocol: openai (default, SDK support) or http (raw dispatcher API only).
-  // Credential variable is <UPPERCASE_NAME>_<credential_suffix>; suffix and auth are independent.
-  // Workers use the dispatcher; keys stay in the parent. No direct fallback.
   "brokers": [
-    {
-      "name": "apiroute", // Credential: APIROUTE_API_KEY
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://global.api-route.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "atlara",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.atlara.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "atlascloud",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.atlascloud.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "bf16",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.bf16.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "brocoding",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://brocod.ing",
-      "api_path": "/v1"
-    },
-    {
-      "name": "cheapaimodel",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.cheapaimodel.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "cheaperinference",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.cheaperinference.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "cloudgpu",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://cloudgpu.app",
-      "api_path": "/v1"
-    },
-    {
-      "name": "deepinfra",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.deepinfra.com",
-      "api_path": "/v1/openai"
-    },
-    {
-      "name": "fireworks",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.fireworks.ai",
-      "api_path": "/inference/v1"
-    },
-    {
-      "name": "groq",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.groq.com",
-      "api_path": "/openai/v1"
-    },
-    {
-      "name": "impactrelay",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.impact-relay.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "infer",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://infer.flow7.org",
-      "api_path": "/v1"
-    },
-    {
-      "name": "llmtr",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://llmtr.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "lunomi",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.lunomi.io",
-      "api_path": "/v1"
-    },
-    {
-      "name": "morse",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://inference.trymorse.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "nodecode", // Credential: NODECODE_API_KEY
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.nodecode.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "onomeo",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://onomeo.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "openrouter",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://openrouter.ai",
-      "api_path": "/api/v1"
-    },
-    {
-      "name": "opper",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.opper.ai",
-      "api_path": "/v3/compat"
-    },
-    {
-      "name": "orcarouter",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.orcarouter.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "perplexity",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.perplexity.ai",
-      "api_path": "" // This API is rooted at the origin.
-    },
-    {
-      // Native predictions API: https://replicate.com/docs/reference/http
-      // Bearer authentication, with the provider's REPLICATE_API_TOKEN spelling.
-      "name": "replicate",
-      "auth_scheme": "Bearer",
-      "credential_suffix": "API_TOKEN",
-      "upstream_base_url": "https://api.replicate.com",
-      "api_path": "/v1",
-      "protocol": "http"
-    },
-    {
-      "name": "requesty",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://router.requesty.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "runcrate",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.runcrate.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "standardcompute",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.stdcmpt.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "teamorouter",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.teamorouter.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "together",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.together.xyz",
-      "api_path": "/v1"
-    },
-    {
-      "name": "trustedrouter",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.trustedrouter.com",
-      "api_path": "/v1"
-    },
-    {
-      "name": "uberllm",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.uberllm.dev",
-      "api_path": "/v1"
-    },
-    {
-      "name": "uncensoredlabs",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://uncensoredlabs.dev",
-      "api_path": "/v1"
-    },
-    {
-      "name": "worldrouter",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://inference-api.worldrouter.ai",
-      "api_path": "/v1"
-    },
-    {
-      "name": "yapi",
-      "auth_scheme": "Bearer",
-      "upstream_base_url": "https://api.y-api.bestvirtualgoods.com",
-      "api_path": "/v1"
-    }
+    // {
+    //   "name": "examplebroker",
+    //   "upstream_base_url": "https://api.example.invalid",
+    //   "api_path": "/v1"
+    // }
   ]
 }
